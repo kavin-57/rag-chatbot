@@ -1,0 +1,26 @@
+@"
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.venv/
+venv/
+
+# Runtime data (too large / generated)
+chroma_db/
+documents/
+logs/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+"@ | Out-File -Encoding utf8 .gitignore

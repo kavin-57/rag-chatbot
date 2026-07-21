@@ -1,0 +1,14 @@
+__pycache__
+*.pyc
+*.pyo
+.git
+.gitignore
+.venv
+venv
+.env
+*.egg-info
+chroma_db/
+documents/
+logs/
+*.md
+README.md

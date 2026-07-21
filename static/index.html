@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>📚 RAG Document Q&A</title>
+    <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+
+<!-- ═══════════════════ SIDEBAR ═══════════════════ -->
+<aside id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+        <h2>📁 Documents</h2>
+        <button id="sidebar-close" class="icon-btn" title="Close">✕</button>
+    </div>
+
+    <div class="upload-area">
+        <input type="file" id="file-input" multiple hidden
+               accept=".txt,.md,.pdf,.csv,.json,.py,.html" />
+        <button id="upload-btn" class="btn btn-primary btn-block">
+            📤 Upload Files
+        </button>
+        <p class="hint">Supports TXT, MD, PDF, CSV, JSON, PY, HTML</p>
+    </div>
+
+    <div id="doc-stats" class="doc-stats"></div>
+    <ul id="doc-list" class="doc-list"></ul>
+
+    <div class="sidebar-footer">
+        <button id="clear-all-btn" class="btn btn-danger btn-block">
+            🗑️ Delete All Documents
+        </button>
+    </div>
+</aside>
+
+<!-- Overlay for mobile sidebar -->
+<div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+<!-- ═══════════════════ MAIN ═══════════════════ -->
+<div class="main-wrapper">
+
+    <!-- Header -->
+    <header class="app-header">
+        <button id="menu-btn" class="icon-btn" title="Documents">☰</button>
+        <h1>📚 RAG Document Q&A</h1>
+        <div class="header-actions">
+            <span id="status-badge" class="badge badge-ok">● Online</span>
+            <button id="clear-chat-btn" class="icon-btn" title="Clear chat">🧹</button>
+        </div>
+    </header>
+
+    <!-- Chat Area -->
+    <main id="chat-area" class="chat-area">
+        <div class="welcome-msg">
+            <h2>👋 Welcome!</h2>
+            <p>Upload documents using the sidebar, then ask questions about them.</p>
+        </div>
+    </main>
+
+    <!-- Input -->
+    <div class="input-wrapper">
+        <form id="chat-form" class="chat-form">
+            <textarea id="user-input" rows="1"
+                      placeholder="Ask a question about your documents…"
+                      required></textarea>
+            <button type="submit" id="send-btn" class="btn btn-primary" title="Send">
+                ➤
+            </button>
+        </form>
+        <p class="hint">Press Enter to send · Shift+Enter for new line</p>
+    </div>
+</div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
