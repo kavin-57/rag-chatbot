@@ -7,11 +7,12 @@ Run with:  pytest tests/ -v
 """
 
 import pytest
-from fastapi.testclient import TestClient
 
-from api.main import app
 
-client = TestClient(app)
+@pytest.fixture(scope="module", autouse=True)
+def start_app(client):
+    """Make the shared client (see conftest.py) available as a module name."""
+    globals()["client"] = client
 
 
 class TestHealth:

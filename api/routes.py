@@ -27,7 +27,7 @@ from api.schemas import (
     HealthResponse,
     ModelInfoResponse,
 )
-from config import DOCUMENTS_DIR, SUPPORTED_EXTENSIONS
+from config import DOCUMENTS_DIR, MAX_UPLOAD_MB, SUPPORTED_EXTENSIONS
 from src.document_processor import DocumentProcessor
 from src.vector_store import VectorStore
 from src.llm import OllamaLLM
@@ -114,6 +114,8 @@ def chat(req: ChatRequest) -> ChatResponse:
         raise HTTPException(status_code=503, detail=str(exc))
     except TimeoutError as exc:
         raise HTTPException(status_code=504, detail=str(exc))
+    except RuntimeError as exc:  # Ollama answered with an error
+        raise HTTPException(status_code=502, detail=str(exc))
     except Exception as exc:
         logger.error("RAG pipeline error: %s", exc)
         raise HTTPException(status_code=500, detail=f"Pipeline error: {exc}")
@@ -123,7 +125,7 @@ def chat(req: ChatRequest) -> ChatResponse:
 
 
 @router.post("/upload", response_model=UploadResponse, summary="Upload documents")
-async def upload_documents(files: list[UploadFile] = File(...)) -> UploadResponse:
+def upload_documents(files: list[UploadFile] = File(...)) -> UploadResponse:
     """
     Upload one or more files.
     They are saved, chunked, embedded, and stored in ChromaDB.
@@ -134,13 +136,17 @@ async def upload_documents(files: list[UploadFile] = File(...)) -> UploadRespons
     saved_paths: list[Path] = []
 
     for upload in files:
-        ext = Path(upload.filename or "").suffix.lower()
+        # Keep only the last path part: the client chooses this name.
+        name = Path((upload.filename or "").replace("\\", "/")).name
+        ext = Path(name).suffix.lower()
         if ext not in SUPPORTED_EXTENSIONS:
             logger.warning("Skipping unsupported file: %s", upload.filename)
             continue
 
-        dest = DOCUMENTS_DIR / upload.filename
-        content = await upload.read()
+        dest = DOCUMENTS_DIR / name
+        content = upload.file.read(MAX_UPLOAD_MB * 1024 * 1024 + 1)
+        if len(content) > MAX_UPLOAD_MB * 1024 * 1024:
+            raise HTTPException(status_code=413, detail=f"'{name}' is over {MAX_UPLOAD_MB} MB.")
         dest.write_bytes(content)
         saved_paths.append(dest)
         logger.info("Saved uploaded file: %s (%d bytes)", dest.name, len(content))
@@ -154,9 +160,13 @@ async def upload_documents(files: list[UploadFile] = File(...)) -> UploadRespons
     chunks = _processor.process_files(saved_paths)
     added = _vector_store.add_documents(chunks)
 
+    ingested = list(dict.fromkeys(c["metadata"]["source"] for c in chunks))
+    if not ingested:
+        raise HTTPException(status_code=422, detail="No text could be read from the file(s).")
+
     return UploadResponse(
-        message=f"Successfully ingested {len(saved_paths)} file(s).",
-        files=[p.name for p in saved_paths],
+        message=f"Successfully ingested {len(ingested)} file(s).",
+        files=ingested,
         chunks_added=added,
     )
 

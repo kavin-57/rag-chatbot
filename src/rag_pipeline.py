@@ -92,11 +92,8 @@ class RAGPipeline:
         # ── 3. Generate ────────────────────────────────────────────
         prompt = RAG_PROMPT_TEMPLATE.format(context=context, question=question)
 
-        try:
-            answer = self.llm.generate(prompt, system_prompt=SYSTEM_PROMPT)
-        except Exception as exc:
-            answer = f"⚠️  Error generating response: {exc}"
-            logger.error("Generation failed: %s", exc)
+        # Errors propagate so the API can answer with a matching status code.
+        answer = self.llm.generate(prompt, system_prompt=SYSTEM_PROMPT)
 
         return {
             "answer": answer,

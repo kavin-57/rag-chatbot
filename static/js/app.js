@@ -20,7 +20,7 @@ const sideClose  = document.getElementById("sidebar-close");
 const statusBadge = document.getElementById("status-badge");
 
 /* ────────── Sidebar toggle (mobile) ────────── */
-menuBtn.addEventListener("click", () => sidebar.classList.add("open"), overlay.classList.add("open"));
+menuBtn.addEventListener("click", () => { sidebar.classList.add("open"); overlay.classList.add("open"); });
 sideClose.addEventListener("click", closeSidebar);
 overlay.addEventListener("click", closeSidebar);
 function closeSidebar() { sidebar.classList.remove("open"); overlay.classList.remove("open"); }
@@ -29,6 +29,14 @@ function closeSidebar() { sidebar.classList.remove("open"); overlay.classList.re
 userInput.addEventListener("input", () => {
     userInput.style.height = "auto";
     userInput.style.height = Math.min(userInput.scrollHeight, 120) + "px";
+});
+
+/* ────────── Enter sends, Shift+Enter makes a new line ────────── */
+userInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        chatForm.requestSubmit();
+    }
 });
 
 /* ────────── Submit chat ────────── */
@@ -142,9 +150,10 @@ async function refreshDocs() {
         data.documents.forEach(d => {
             const li = document.createElement("li");
             li.innerHTML = `
-                <span class="doc-name">📄 ${d.source}</span>
+                <span class="doc-name">📄 ${escapeHtml(d.source)}</span>
                 <span class="doc-chunks">${d.chunks} ch</span>
-                <button class="del-btn" onclick="deleteDoc('${d.source}')" title="Delete">✕</button>`;
+                <button class="del-btn" title="Delete">✕</button>`;
+            li.querySelector(".del-btn").addEventListener("click", () => deleteDoc(d.source));
             docList.appendChild(li);
         });
     } catch (err) { console.error("refreshDocs:", err); }
@@ -169,6 +178,11 @@ async function checkHealth() {
 }
 
 /* ────────── DOM helpers ────────── */
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g,
+        c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
 function appendMsg(role, text) {
     // Remove welcome message if present
     const welcome = chatArea.querySelector(".welcome-msg");
@@ -211,10 +225,10 @@ function appendBotMsg(answer, sources) {
             item.className = "source-item";
             item.innerHTML = `
                 <div class="src-header">
-                    <span>📄 ${s.source} (chunk ${s.chunk_index + 1}/${s.total_chunks})</span>
+                    <span>📄 ${escapeHtml(s.source)} (chunk ${s.chunk_index + 1}/${s.total_chunks})</span>
                     <span class="src-score">${(s.relevance_score * 100).toFixed(1)}%</span>
                 </div>
-                <div class="src-text">${s.content}</div>`;
+                <div class="src-text">${escapeHtml(s.content)}</div>`;
             list.appendChild(item);
         });
 

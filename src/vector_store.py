@@ -56,8 +56,14 @@ class VectorStore:
         documents = [c["text"] for c in chunks]
         metadatas = [c["metadata"] for c in chunks]
 
-        # ChromaDB upserts — duplicates are overwritten
-        self._collection.upsert(ids=ids, documents=documents, metadatas=metadatas)
+        # Replace earlier versions, so a shorter re-upload leaves no old chunks.
+        for source in {m["source"] for m in metadatas}:
+            self.delete_document(source)
+
+        # ChromaDB limits how much one call may hold.
+        for i in range(0, len(ids), 1000):
+            self._collection.upsert(ids=ids[i:i + 1000], documents=documents[i:i + 1000],
+                                    metadatas=metadatas[i:i + 1000])
         logger.info("Added / updated %d chunks in ChromaDB", len(ids))
         return len(ids)
 

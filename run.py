@@ -21,7 +21,6 @@ def main() -> None:
         "api.main:app",
         host=API_HOST,
         port=API_PORT,
-        reload=True,
         log_level="info",
     )
 

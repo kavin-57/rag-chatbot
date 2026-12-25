@@ -1,26 +1,13 @@
-@"
-# Python
 __pycache__/
 *.pyc
-*.pyo
-*.egg-info/
 .venv/
 venv/
-
-# Runtime data (too large / generated)
+.pytest_cache/
 chroma_db/
 documents/
 logs/
-
-# IDE
+.env
 .vscode/
 .idea/
-*.swp
-
-# OS
 .DS_Store
 Thumbs.db
-
-# Env
-.env
-"@ | Out-File -Encoding utf8 .gitignore

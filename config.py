@@ -9,13 +9,13 @@ from pathlib import Path
 
 # ─────────────────────────── Paths ─────────────────────────────────
 BASE_DIR = Path(__file__).resolve().parent
-DOCUMENTS_DIR = BASE_DIR / "documents"
-CHROMA_DIR = BASE_DIR / "chroma_db"
-LOGS_DIR = BASE_DIR / "logs"
+DATA_DIR = Path(os.getenv("DATA_DIR", str(BASE_DIR)))
+DOCUMENTS_DIR = DATA_DIR / "documents"
+CHROMA_DIR = DATA_DIR / "chroma_db"
+LOGS_DIR = DATA_DIR / "logs"
 
-DOCUMENTS_DIR.mkdir(exist_ok=True)
-CHROMA_DIR.mkdir(exist_ok=True)
-LOGS_DIR.mkdir(exist_ok=True)
+for _folder in (DOCUMENTS_DIR, CHROMA_DIR, LOGS_DIR):
+    _folder.mkdir(parents=True, exist_ok=True)
 
 # ─────────────────────────── Ollama LLM ────────────────────────────
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
@@ -40,7 +40,8 @@ LOG_FILE = LOGS_DIR / "app.log"
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
 
 # ─────────────────────────── API ───────────────────────────────────
-API_HOST = os.getenv("API_HOST", "0.0.0.0")
+API_HOST = os.getenv("API_HOST", "127.0.0.1")  # this computer only
 API_PORT = int(os.getenv("API_PORT", "8000"))
 API_TITLE = "RAG Document Q&A Chatbot"
 API_VERSION = "1.0.0"
+MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "20"))

@@ -1,218 +1,75 @@
-# 📚 RAG Document Q&A Chatbot
+# RAG Document Q&A Chatbot
 
-A local Retrieval-Augmented Generation (RAG) chatbot powered by **Ollama** (LLM), **ChromaDB** (vector database), and **FastAPI** (API).
+Ask questions about your own documents. Everything runs on your computer: [Ollama](https://ollama.com) for the language model, ChromaDB for search and FastAPI for the web app.
 
----
+## How it works
 
-## 🏗 Architecture
-
-```text
-User uploads document(s)
-        │
-        ▼
-Chunk + Embed (Sentence Transformers)
-        │
-        ▼
-Store in ChromaDB (Local Vector Database)
-        │
-        ▼
-User asks a question
-        │
-        ▼
-Semantic Search → Top-K Chunks
-        │
-        ▼
-Build Prompt with Context
-        │
-        ▼
-Ollama Generates Grounded Answer
-        │
-        ▼
-Response + Source Citations → User
+```
+upload -> split into chunks -> embed (all-MiniLM-L6-v2) -> ChromaDB
+question -> find the closest chunks -> prompt Ollama with them -> answer + sources
 ```
 
----
+## Run it
 
-## 🚀 Quick Start
+1. Install Ollama from https://ollama.com/download and start it.
+2. Then:
 
-### 1. Install Ollama
-
-```bash
-curl -fsSL https://ollama.ai/install.sh | sh
-ollama pull tinyllama
-```
-
-> Downloads the **TinyLlama** model (~637 MB).
-
-### 2. Install Python Dependencies
-
-```bash
+```powershell
+python -m venv venv
+venv\Scripts\activate
 pip install -r requirements.txt
-```
-
-### 3. Run the Application
-
-```bash
 python run.py
 ```
 
-### 4. Open in Your Browser
+Open http://localhost:8000. The first start downloads the `tinyllama` and embedding models, so it needs a connection and takes a while.
 
-```text
-http://localhost:8000
-```
+### With Docker
 
-### 5. Run with Docker
-
-```bash
+```powershell
 docker compose up --build
-docker exec ollama ollama pull tinyllama
 ```
 
----
+Stop a locally installed Ollama first, as both use port 11434.
 
-## 📡 API Endpoints
+## Configuration
+
+Set these as environment variables.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `OLLAMA_MODEL` | `tinyllama` | Model to answer with |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama address |
+| `CHUNK_SIZE` / `CHUNK_OVERLAP` | `500` / `50` | Characters per chunk and overlap |
+| `TOP_K` | `3` | Chunks sent to the model |
+| `MAX_UPLOAD_MB` | `20` | Largest file accepted |
+| `API_HOST` / `API_PORT` | `127.0.0.1` / `8000` | Where the app listens |
+| `DATA_DIR` | project folder | Where documents, the index and logs go |
+
+Supported files: TXT, MD, PDF (with text, not scans), CSV, JSON, PY, HTML.
+
+## API
 
 | Method | Path | Description |
-|--------|------|-------------|
-| GET | `/api/health` | Health check |
-| GET | `/api/model/info` | Ollama model information |
-| POST | `/api/chat` | Ask a question using RAG |
-| POST | `/api/upload` | Upload documents |
-| GET | `/api/documents` | List uploaded documents |
-| DELETE | `/api/documents/{source}` | Delete a specific document |
-| DELETE | `/api/documents` | Delete all documents |
+|---|---|---|
+| GET | `/api/health` | App and Ollama status |
+| GET | `/api/model/info` | Model details |
+| POST | `/api/chat` | `{"question": "...", "top_k": 3}` |
+| POST | `/api/upload` | Upload files |
+| GET | `/api/documents` | List documents |
+| DELETE | `/api/documents/{name}` | Delete one |
+| DELETE | `/api/documents` | Delete all |
 
----
+Interactive docs: http://localhost:8000/docs. To add a folder from the command line: `python ingest.py --path ./my_docs`.
 
-## ⚙️ Configuration
+## Tests
 
-All configuration is stored in **`config.py`** and can be overridden using environment variables.
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `OLLAMA_MODEL` | `tinyllama` | Ollama model name |
-| `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama server URL |
-| `CHUNK_SIZE` | `500` | Characters per chunk |
-| `CHUNK_OVERLAP` | `50` | Overlap between chunks |
-| `TOP_K` | `3` | Number of retrieved chunks |
-| `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | Sentence Transformer model |
-
----
-
-## 📄 Supported File Types
-
-- TXT
-- MD
-- PDF
-- CSV
-- JSON
-- PY
-- HTML
-
----
-
-## 🔄 System Workflow
-
-```text
-┌──────────────────────────────────────────────────────────────┐
-│                         USER (Browser)                       │
-│                  http://localhost:8000                       │
-│                                                              │
-│  Upload Files     Ask Question      View Sources             │
-└──────────┬──────────────┬──────────────────────▲─────────────┘
-           │              │                      │
-           ▼              ▼                      │
-     POST /upload    POST /chat                 │
-           │              │                      │
-┌──────────────────────────────────────────────────────────────┐
-│                        FastAPI Backend                       │
-│                                                              │
-│ document_processor.py        rag_pipeline.py                 │
-│                                                              │
-│ Load → Clean → Chunk        1. Query ChromaDB               │
-│                             2. Build Prompt                 │
-│                             3. Generate Response            │
-└─────────────┬─────────────────────┬──────────────────────────┘
-              │                     │
-              ▼                     ▼
-        ChromaDB               Ollama API
-       (.add/.query)         (/api/chat)
-              │                     │
-              └─────────────┬───────┘
-                            ▼
-                   Ollama Server
-                 (TinyLlama Model)
-               http://localhost:11434
+```powershell
+python -m pytest
 ```
 
----
+They use a temporary folder, so your documents are not touched.
 
-## 🔄 Step-by-Step Usage
+## Notes
 
-### 1. Create the Project
-
-```bash
-mkdir rag-chatbot
-cd rag-chatbot
-```
-
-### 2. Create the Project Files
-
-Create all project files in their respective directories.
-
-### 3. Create a Virtual Environment
-
-```bash
-python -m venv venv
-
-# Linux / macOS
-source venv/bin/activate
-
-# Windows
-# venv\Scripts\activate
-```
-
-### 4. Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### 5. Start Ollama
-
-```bash
-ollama serve
-ollama pull tinyllama
-```
-
-> Download the **TinyLlama** model (~637 MB) if it is not already available.
-
-### 6. Start the Chatbot
-
-```bash
-python run.py
-```
-
-### 7. Open the Application
-
-```text
-http://localhost:8000
-```
-
-### 8. Upload Documents
-
-Use the **Upload Files** option in the sidebar to upload one or more documents.
-
-### 9. Ask Questions
-
-Enter your questions in the chat interface. The chatbot retrieves relevant document chunks from ChromaDB and generates grounded responses using Ollama.
-
----
-
-## 🐳 Run with Docker
-
-```bash
-docker compose up --build
-docker exec ollama ollama pull tinyllama
-```
+- There is no sign-in, so the app listens on this computer only.
+- `tinyllama` is small and fast but often inaccurate. For better answers, pull a larger model and set `OLLAMA_MODEL`.

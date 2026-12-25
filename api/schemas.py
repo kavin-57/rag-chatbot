@@ -6,6 +6,8 @@ Pydantic v2 models for request / response validation.
 
 from pydantic import BaseModel, Field
 
+from config import TOP_K
+
 
 class ChatRequest(BaseModel):
     """User's chat message."""
@@ -15,7 +17,7 @@ class ChatRequest(BaseModel):
         examples=["What is the main topic of the document?"],
     )
     top_k: int = Field(
-        default=3, ge=1, le=20,
+        default=TOP_K, ge=1, le=20,
         description="Number of relevant chunks to retrieve.",
     )
 

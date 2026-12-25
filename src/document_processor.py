@@ -120,9 +120,10 @@ class DocumentProcessor:
             if chunk:
                 chunks.append(chunk)
 
-            start = end - self.chunk_overlap
-            if start >= len(text):
+            if end >= len(text):
                 break
+            # Step back for overlap, but always move forward.
+            start = max(end - self.chunk_overlap, start + 1)
 
         logger.debug("Chunked text into %d chunks (size=%d, overlap=%d)",
                       len(chunks), self.chunk_size, self.chunk_overlap)
@@ -144,7 +145,7 @@ class DocumentProcessor:
 
         results = []
         for i, chunk in enumerate(chunks):
-            chunk_id = f"{file_path.stem}_chunk_{i:04d}"
+            chunk_id = f"{file_path.name}_chunk_{i:04d}"  # a.txt and a.pdf differ
             results.append({
                 "id": chunk_id,
                 "text": chunk,

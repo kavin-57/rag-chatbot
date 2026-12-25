@@ -8,7 +8,6 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -47,14 +46,6 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
 # Mount static assets (CSS / JS)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
@@ -72,7 +63,7 @@ async def serve_ui():
 @app.exception_handler(Exception)
 async def global_handler(request: Request, exc: Exception):
     logger.error("Unhandled: %s", exc, exc_info=True)
-    return JSONResponse(status_code=500, content={"detail": str(exc)})
+    return JSONResponse(status_code=500, content={"detail": "Internal server error. See logs/app.log."})
 
 
 # ────────────────────── Routes ─────────────────────────────────────
